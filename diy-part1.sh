@@ -155,6 +155,8 @@ endgroup
 # 注意子包 luci-app-daeuniverse 与仓库同名，因此容器必须用
 # 临时目录名 clone，子包搬完后删容器，避免"mv 目录进自身"冲突。
 # ================================================================
+# 自定义版：dae/honk 已移除，整段 daeuniverse 集成跳过（ADD_DAEUNIVERSE=false）
+if [ "${ADD_DAEUNIVERSE:-false}" = "true" ]; then
 group "集成 luci-app-daeuniverse（覆盖 feeds 中的 dae / honk）"
 rm -rf feeds/luci/applications/luci-app-dae feeds/luci/applications/luci-app-honk
 rm -rf feeds/packages/net/dae feeds/packages/net/honk
@@ -232,6 +234,7 @@ if [ -d "$PKG_DIR/luci-app-daeuniverse" ] || [ -d "$PKG_DIR/honk" ] || [ -d "$PK
   log "  ✅ Makefile 哈希占位修正: ${hash_patched} 处"
   endgroup
 fi
+fi  # ADD_DAEUNIVERSE=false：跳过 dae/honk 集成
 
 # OpenClash update to latest version
 rm -rf feeds/luci/applications/luci-app-openclash
@@ -270,7 +273,7 @@ endgroup
 
 group "必装插件硬校验"
 # config 里已写 =y 的包都必须出现在索引里，否则 defconfig 会静默剔除
-CRITICAL_PKGS=(luci-app-airoha-npu luci-app-daeuniverse)
+CRITICAL_PKGS=(luci-app-airoha-npu)
 
 [ -f feeds/luci/luci.mk ] || die "feeds/luci/luci.mk 缺失，LuCI app 无法解析"
 
@@ -286,19 +289,7 @@ if (( ${#HARD_MISS[@]} > 0 )); then
 fi
 log "  ✅ 必装插件全部就绪: ${CRITICAL_PKGS[*]}"
 
-# daeuniverse 家族三件套专项兜底（luci-app + 两个核心二进制包）
-DAEU_FAMILY=(luci-app-daeuniverse dae honk)
-FAM_MISS=()
-for r in "${DAEU_FAMILY[@]}"; do
-  grep -qx "Package: $r" "$PKGINFO" || FAM_MISS+=("$r")
-done
-if (( ${#FAM_MISS[@]} > 0 )); then
-  for m in "${FAM_MISS[@]}"; do
-    echo "::error::daeuniverse 家族包 $m 未进索引（检查目录名 / Makefile 位置 / 子包提升）"
-  done
-  exit 1
-fi
-log "  ✅ daeuniverse 家族包就绪: ${DAEU_FAMILY[*]}"
+# 自定义版：dae/honk 已移除，daeuniverse 家族校验跳过
 endgroup
 
 # ================================================================
@@ -313,7 +304,6 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     echo "| 启用插件 | ${ENABLED_COUNT} / ${#PKG_LIST[@]} |"
     echo "| 索引缺失 | ${INDEX_MISS[*]:-无} |"
     echo "| 必装校验 | ✅ 通过（${CRITICAL_PKGS[*]}） |"
-    echo "| daeuniverse 家族 | ✅ 就绪（${DAEU_FAMILY[*]}） |"
     echo "| 耗时 | $(( $(date +%s) - SCRIPT_START ))s |"
   } >> "$GITHUB_STEP_SUMMARY"
 fi
