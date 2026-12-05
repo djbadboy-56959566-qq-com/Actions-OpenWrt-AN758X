@@ -437,6 +437,15 @@ jobs:
           save-always: true
 
       # =========================================================
+      # 3.5 Vantage 主题 feed（主题 + 仪表盘同一仓库）
+      # =========================================================
+      - name: Add Vantage theme feed
+        run: |
+          cd "$BUILD_ROOT/openwrt"
+          grep -q 'anothaDev/luci-theme-vantage' feeds.conf.default || echo 'src-git vantage https://github.com/anothaDev/luci-theme-vantage.git' >> feeds.conf.default
+          grep 'vantage' feeds.conf.default
+
+      # =========================================================
       # 4. 更新并安装 Feeds
       # =========================================================
       - name: Update & install feeds
@@ -451,6 +460,20 @@ jobs:
           #rm -rf feeds/luci/applications/luci-app-openclash
           #git clone --depth=1 -b dev https://github.com/vernesong/OpenClash.git feeds/luci/applications/luci-app-openclash
           #./scripts/feeds install -a
+
+      # =========================================================
+      # 4.5 Lucky（gdy666 源，含中文包）
+      # =========================================================
+      - name: Add Lucky (gdy666)
+        run: |
+          cd "$BUILD_ROOT/openwrt"
+          mkdir -p package/custom
+          curl -sL https://github.com/gdy666/luci-app-lucky/archive/refs/heads/main.tar.gz | tar xz
+          test -d luci-app-lucky-main/lucky && test -d luci-app-lucky-main/luci-app-lucky
+          cp -r luci-app-lucky-main/lucky luci-app-lucky-main/luci-app-lucky package/custom/
+          grep PKG_VERSION package/custom/lucky/Makefile
+          rm -rf luci-app-lucky-main
+          ls package/custom/ | grep -E '^(lucky|luci-app-lucky)$'
 
       # =========================================================
       # 5. diy-part1.sh —— 拉取可选插件
@@ -500,6 +523,17 @@ jobs:
             echo "::error::找不到机型配置 ${CONFIG_FILE}"
             exit 1
           fi
+
+      # =========================================================
+      # 6.5 Nikki Concord 预编译包打进固件 /root/
+      # =========================================================
+      - name: Add Nikki Concord (.apk into image)
+        run: |
+          cd "$BUILD_ROOT/openwrt"
+          mkdir -p files/root
+          curl -sfL -o files/root/luci-app-nikki-concord.apk "https://github.com/user-7392/nikki-concord/releases/download/v0.1.0-r50-lgbm/luci-app-nikki-concord-0.1.0l-r50.apk"
+          test "$(stat -c %s files/root/luci-app-nikki-concord.apk)" = "19146684" || { echo "::error::Nikki apk size mismatch"; ls -lh files/root/; exit 1; }
+          ls -lh files/root/
 
       # =========================================================
       # 7. 按机型裁剪: 只保留一个 TARGET_DEVICE
@@ -1334,7 +1368,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # 机型白名单（空格分隔，按需增删；新增机型记得加进来）
-          KEEP_PROFILES: 'nokia_xg-040g-mf-ubi nokia_xg-040g-md-ubi'
+          KEEP_PROFILES: 'nokia_xg-040g-mf-ubi nokia_xg-040g-mf nokia_xg-040g-md-ubi'
         run: |
           # 1) 组装保留清单：白名单机型 × 5 变体
           KEEP="toolchain-cache"
