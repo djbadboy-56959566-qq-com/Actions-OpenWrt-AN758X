@@ -1307,8 +1307,10 @@ jobs:
       #   proxy=honk        -> honk
       # 每个 (机型 + 分支 + 变体) 组合对应一个固定 tag，只保留一个 Release；
       # 同一组合重新 build 直接覆盖旧固件，不新建 Release。
-      # 注意：release.txt 的代码围栏用 ~~~（GFM 波浪线围栏），
-      # 不要改回三个反引号，否则会在聊天窗口/文档中截断代码块显示。
+      # Release 正文格式（用户 2026-12-06 定，以后定制固件都如此）：
+      # 正文只显示 RELEASE_NOTES.md 的定制内容简介 + 下面的编译信息表，
+      # 整个「固件文件校验」SHA256 段不显示（已删，勿加回）。
+      # 定制内容变了只改仓库根目录的 RELEASE_NOTES.md，不用改工作流。
       # =========================================================
       - name: Generate release tag
         id: tag
@@ -1324,6 +1326,15 @@ jobs:
           echo "release_tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
           touch release.txt
           {
+            # 定制内容简介（RELEASE_NOTES.md 原样放在正文最前面；缺失只警告，不中断发布）
+            if [ -f "$GITHUB_WORKSPACE/RELEASE_NOTES.md" ]; then
+              cat "$GITHUB_WORKSPACE/RELEASE_NOTES.md"
+              echo ""
+              echo "---"
+              echo ""
+            else
+              echo "::warning::RELEASE_NOTES.md 未找到，Release 正文无定制内容简介"
+            fi
             echo "## PonWrt 自动编译固件"
             echo ""
             echo "### 编译信息"
@@ -1338,11 +1349,6 @@ jobs:
             echo "| 编译时间 | $(date '+%Y-%m-%d %H:%M:%S') (Shanghai) |"
             echo "| proxy 输入 | \`${{ github.event.inputs.proxy }}\` |"
             echo "| 变体 | \`${{ steps.variant.outputs.variant }}\` (${{ steps.variant.outputs.variant_desc }}) |"
-            echo ""
-            echo "### 固件文件校验"
-            echo '~~~'
-            (cd "$FIRMWARE" && sha256sum * 2>/dev/null | grep -vE "sha256sums|packages")
-            echo '~~~'
             echo ""
             echo "---"
             echo "> 变体由本次构建的 proxy 输入决定，共 4 档：留空=bare / openclash / dae / honk。"
@@ -1390,6 +1396,7 @@ jobs:
             ${{ env.FIRMWARE }}/*.img.gz
             ${{ env.FIRMWARE }}/*.itb
             ${{ env.FIRMWARE }}/*.fit
+            ${{ env.FIRMWARE }}/*.fip
             ${{ env.FIRMWARE }}/*.trx
             ${{ env.FIRMWARE }}/*.tar.gz
             ${{ env.FIRMWARE }}/*.manifest
