@@ -476,20 +476,20 @@ jobs:
           ls package/custom/ | grep -E '^(lucky|luci-app-lucky)$'
 
       # =========================================================
-      # 4.6 Maofan + Carbon + Design 主题（sparse-checkout，不加整个 feed）
-      #     + 去掉 Bootstrap 的 luci-light 硬依赖 + Argon 品牌字体
+      # 4.6 Maofan + Design 主题（sparse-checkout，不加整个 feed）
+      #     + Argon 品牌字体
       # =========================================================
-      - name: Add Maofan + Carbon + Design themes + drop Bootstrap dep + Argon brand CSS
+      - name: Add Maofan + Design themes + Argon brand CSS
         run: |
           cd "$BUILD_ROOT/openwrt"
           mkdir -p package/custom
-          # kenzok8: sparse-checkout only the two theme dirs (do NOT add the whole 153 MB feed)
+          # kenzok8: sparse-checkout only the Maofan theme dir (do NOT add the whole 153 MB feed)
           git clone --depth 1 --filter=blob:none --sparse https://github.com/kenzok8/openwrt-packages.git /tmp/kenzok8
           cd /tmp/kenzok8
-          git sparse-checkout set luci-theme-maofan luci-theme-carbon
+          git sparse-checkout set luci-theme-maofan
           cd "$BUILD_ROOT/openwrt"
-          cp -r /tmp/kenzok8/luci-theme-maofan /tmp/kenzok8/luci-theme-carbon package/custom/
-          ls package/custom/luci-theme-maofan/Makefile package/custom/luci-theme-carbon/Makefile
+          cp -r /tmp/kenzok8/luci-theme-maofan package/custom/
+          ls package/custom/luci-theme-maofan/Makefile
           rm -rf /tmp/kenzok8
           # Design: sparse-checkout only luci-theme-design from fxfall/ZWRT (ImmortalWrt luci feed 里没有 design)
           git clone --depth 1 --filter=blob:none --sparse https://github.com/fxfall/ZWRT.git /tmp/fxfall-zwrt
@@ -499,12 +499,7 @@ jobs:
           cp -r /tmp/fxfall-zwrt/package/fxfall/luci-theme-design package/custom/
           ls package/custom/luci-theme-design/Makefile
           rm -rf /tmp/fxfall-zwrt
-          # Bootstrap: luci-light hard-depends on it; drop that dependency line (fail fast if format changed)
-          sed -i '/+luci-theme-bootstrap/d' feeds/luci/collections/luci-light/Makefile
-          if grep -q 'luci-theme-bootstrap' feeds/luci/collections/luci-light/Makefile; then
-            echo "ERROR: luci-theme-bootstrap still in luci-light Makefile" >&2
-            exit 1
-          fi
+          # Bootstrap 已加回（v3），luci-light 的硬依赖保留，不再删除
           # Argon brand: one line, 1.5rem
           [ -f feeds/luci/themes/luci-theme-argon/htdocs/luci-static/argon/css/cascade.css ] || { echo "ERROR: argon cascade.css not found" >&2; exit 1; }
           cat >> feeds/luci/themes/luci-theme-argon/htdocs/luci-static/argon/css/cascade.css <<'EOF'
