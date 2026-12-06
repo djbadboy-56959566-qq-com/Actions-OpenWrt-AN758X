@@ -1,0 +1,33 @@
+#!/bin/sh
+# Auto-install Nikki Concord at first boot (user 2026-12-06 v2, adapted from SG350H v2).
+# - If not installed and the .apk is present, install it.
+# - Fresh install only: clear the dashboard API secret so zashboard opens directly.
+# - Keep-config upgrade: existing /etc/config/nikkic is preserved (apk keeps modified configs; backup/restore as safety net).
+# - Never blocks boot; failures are only logged.
+[ -x /etc/init.d/nikkic ] && exit 0
+[ -f /root/luci-app-nikki-concord.apk ] || exit 0
+logger -t nikki-autoinstall "installing luci-app-nikki-concord"
+fresh=1
+[ -f /etc/config/nikkic ] && fresh=0
+[ "$fresh" = 0 ] && cp /etc/config/nikkic /tmp/nikkic.bak
+if apk add --allow-untrusted /root/luci-app-nikki-concord.apk; then
+  if [ "$fresh" = 1 ]; then
+    if uci -q get nikkic.mixin >/dev/null 2>&1; then
+      uci set nikkic.mixin.api_secret=''
+      uci commit nikkic
+    fi
+    logger -t nikki-autoinstall "fresh install: API secret cleared"
+  else
+    if [ -f /tmp/nikkic.bak ] && ! cmp -s /tmp/nikkic.bak /etc/config/nikkic; then
+      cp /tmp/nikkic.bak /etc/config/nikkic
+      logger -t nikki-autoinstall "restored /etc/config/nikkic from backup"
+    fi
+  fi
+  rm -f /root/luci-app-nikki-concord.apk
+  /etc/init.d/nikkic enable 2>/dev/null
+  /etc/init.d/nikkic start 2>/dev/null || true
+  logger -t nikki-autoinstall "installed OK"
+else
+  logger -t nikki-autoinstall "apk add failed, .apk kept in /root/ for manual install"
+fi
+exit 0
