@@ -2,7 +2,7 @@
   工作流 .github/workflows/build-ponwrt.yml 在生成 Release 正文时把本文件原样放在最前面，
   正文只显示本文件 + 编译信息表，整个「固件文件校验」SHA256 段不显示。
   定制内容变了就改本文件（版本号 v2/v3 也随之改），不用改工作流。 -->
-## v3 定制内容
+## v4 定制内容
 
 ### 新增
 - 5 个主题：Argon（默认）+ Vantage 1.3.1 + Design 7.1.1 + Maofan 1.1.0 + Bootstrap
@@ -15,8 +15,10 @@
 - Vantage light 模式配置
 - 软件源修复：南大镜像，6 个源正常，无 video / pon_drivers / pon_userspace 死源
 - 修复 files 嵌套复制 bug：定制文件这次真正落到 `/etc/` 下
+- 首次启动清理旧主题：Aurora / FanchmWrt（保留设置刷机后 overlay 里残留的，构建里去掉还不够，首次启动自动删干净）
 
 ### 去掉
+- Aurora、FanchmWrt 主题（v3 刷后主题下拉里的旧残留）
 - Carbon 主题
 - dae / honk / luci-app-daeuniverse（bare 变体，无代理）
 
