@@ -271,7 +271,8 @@ CONFIG_PACKAGE_kmod-veth=y
 
 # --- 关闭默认包的模板 ---
 # 普通包：# CONFIG_PACKAGE_xxx is not set
-# CONFIG_PACKAGE_luci-theme-bootstrap is not set
+# Bootstrap 已在 configs 里选 =y（v3 加回），这里绝不能再写 is-not-set，
+# 否则 .config 末尾的 is-not-set 会覆盖前面的 =y（Kconfig 以最后一次为准）。
 # DEFAULT_PACKAGES 里的包要三前缀一起关；NPU 包禁止写这里（步骤 9 会 exit 1）
 # CONFIG_PACKAGE_xxx is not set
 # CONFIG_DEFAULT_xxx is not set
