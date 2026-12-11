@@ -738,6 +738,50 @@ jobs:
           echo "✔ 软件包裁剪完成"
 
       # =========================================================
+      # 8.8 打包时删 Aurora / FanchmWrt 主题（用户 2026-12-11 v4）
+      #     v3 刷后主题下拉里残留 Aurora / FanchmWrt（保留设置刷机后
+      #     overlay 残留，构建里本来就没选）。光靠 config 里的
+      #     is-not-set + 首次启动清理还不够：这里在打包时再删一遍，
+      #     万一将来某个包 select 依赖把它们拉回来也能拦住。
+      #     做法：.config 里剥除符号 + 删掉 feeds 里的主题源码目录
+      #     （feeds/luci/themes/ 与 package/feeds/luci/ 链接），再
+      #     make defconfig 后校验：残留 =y/=m 直接失败退出。
+      #     注意：diy-part3.sh 工作流里是注释掉的（不运行），所以
+      #     不能往那里加，删主题必须写在这个工作流步骤里。
+      # =========================================================
+      - name: Remove Aurora / FanchmWrt themes at build time
+        run: |
+          cd "$BUILD_ROOT/openwrt"
+          set -euo pipefail
+          echo ">>> 打包时删除主题: luci-theme-aurora luci-theme-fanchmwrt luci-theme-fanchm"
+          for name in luci-theme-aurora luci-theme-fanchmwrt luci-theme-fanchm; do
+            sym="CONFIG_PACKAGE_${name}"
+            sed -i -E "s/^${sym}=(y|m)\$/# ${sym} is not set/" .config
+            grep -qE "^# ${sym} is not set\$" .config \
+              || echo "# ${sym} is not set" >> .config
+            echo "  ✔ ${name} 已从 .config 剥除"
+          done
+          # 删掉 feeds 里的主题源码目录（防止 select 依赖重新拉起）
+          for d in feeds/luci/themes/luci-theme-aurora feeds/luci/themes/luci-theme-fanchmwrt feeds/luci/themes/luci-theme-fanchm package/feeds/luci/luci-theme-aurora package/feeds/luci/luci-theme-fanchmwrt package/feeds/luci/luci-theme-fanchm package/custom/luci-theme-aurora package/custom/luci-theme-fanchmwrt package/custom/luci-theme-fanchm; do
+            if [ -e "$d" ] || [ -L "$d" ]; then
+              rm -rf "$d"
+              echo "  ✔ 已删除源码目录 $d"
+            fi
+          done
+          make defconfig
+          for name in luci-theme-aurora luci-theme-fanchmwrt luci-theme-fanchm; do
+            if grep -qE "^CONFIG_PACKAGE_${name}=(y|m)" .config; then
+              echo "::error::${name} 打包时删除失败（可能被其他已选包 select 依赖）"
+              exit 1
+            fi
+          done
+          # 反向校验：v4 该有的 5 个主题不能被误删
+          for name in luci-theme-bootstrap luci-theme-argon luci-theme-vantage luci-theme-design luci-theme-maofan; do
+            grep -qE "^CONFIG_PACKAGE_${name}=y" .config || { echo "::error::${name} 缺失，打包时误删？"; exit 1; }
+          done
+          echo "✔ Aurora / FanchmWrt 打包时删除完成，5 个主题都在"
+
+      # =========================================================
       # 9. defconfig + 生成工具链缓存 Key + 校验机型
       #     【唯一一次 defconfig】后续步骤不再调用，避免 .config 被重新展开、
       #     机型配置里显式写死的选择被静默剔除
